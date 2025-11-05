@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>質數練習 🧮</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Tone.js 音效庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    
+    <!-- 設定網頁 icon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>">
+    
+    <style>
+        /* 使用 Inter 字體 */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* 確保內容區域至少佔滿整個螢幕高度 */
+        .min-h-screen-content {
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen-content p-4">
+
+    <!-- 主應用程式容器 -->
+    <div id="app" class="w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 sm:p-10 transition-all duration-300">
+
+        <!-- 1. 關卡選擇畫面 -->
+        <div id="level-select-screen">
+            <h1 class="text-3xl sm:text-4xl font-bold text-center text-blue-600 mb-8">
+                🧮 質數練習 🧮
+            </h1>
+            <p class="text-center text-gray-600 mb-8">請選擇一個挑戰等級：</p>
+            <div class="space-y-4">
+                <!-- 簡單按鈕 -->
+                <button id="easy-btn" class="w-full text-lg font-semibold py-4 px-6 rounded-xl text-white bg-blue-500 hover:bg-blue-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    簡單 (10以內的質數)
+                </button>
+                <!-- 中等按鈕 -->
+                <button id="medium-btn" class="w-full text-lg font-semibold py-4 px-6 rounded-xl text-white bg-green-500 hover:bg-green-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    中等 (30以內的質數)
+                </button>
+                <!-- 困難按鈕 -->
+                <button id="hard-btn" class="w-full text-lg font-semibold py-4 px-6 rounded-xl text-white bg-red-500 hover:bg-red-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    困難 (50以內的質數)
+                </button>
+                <!-- 隱藏挑戰按鈕 (預設隱藏) -->
+                <button id="hidden-btn" class="w-full text-lg font-semibold py-4 px-6 rounded-xl text-white bg-purple-600 hover:bg-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1 hidden">
+                    🌟 隱藏挑戰 (100以內的質數) 🌟
+                </button>
+            </div>
+        </div>
+        
+        <!-- 1.5 學習畫面 (預設隱藏) -->
+        <div id="study-screen" class="hidden text-center">
+            <h2 id="study-level-title" class="text-2xl font-bold text-gray-700 mb-4"></h2>
+            <p class="text-gray-600 mb-6">以下是這個範圍內的所有質數，請記住它們：</p>
+            <!-- 質數列表 -->
+            <div id="prime-list" class="bg-gray-100 p-4 rounded-lg mb-8 text-left text-lg leading-relaxed flex flex-wrap gap-x-4 gap-y-2 justify-center">
+                <!-- 質數會動態插入到這裡 -->
+            </div>
+            <!-- 按鈕 -->
+            <div class="space-y-4">
+                <button id="start-challenge-btn" class="w-full text-lg font-semibold py-4 px-6 rounded-xl text-white bg-green-500 hover:bg-green-600 transition-all duration-200 shadow-lg">
+                    準備好了，開始練習！
+                </button>
+                <button id="study-home-btn" class="w-full sm:w-auto px-6 py-2 text-gray-600 bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors duration-200">
+                    回到主選單
+                </button>
+            </div>
+        </div>
+
+        <!-- 1.7 點選練習畫面 (預設隱藏) -->
+        <div id="practice-screen" class="hidden text-center">
+            <h2 id="practice-level-title" class="text-2xl font-bold text-gray-700 mb-4"></h2>
+            <p class="text-gray-600 mb-6">請點擊以下數字中「所有」的質數：</p>
+            <!-- 數字網格 -->
+            <div id="practice-grid" class="flex flex-wrap gap-2 justify-center p-4 bg-gray-50 rounded-lg mb-6">
+                <!-- 數字按鈕會動態插入到這裡 -->
+            </div>
+            <!-- 回饋訊息 -->
+            <div id="practice-feedback" class="text-xl font-bold mb-6 h-6">
+                &nbsp; <!-- 占位符 -->
+            </div>
+            <!-- 按鈕 -->
+            <div class="space-y-4">
+                <button id="check-practice-btn" class="w-full text-lg font-semibold py-4 px-6 rounded-xl text-white bg-green-500 hover:bg-green-600 transition-all duration-200 shadow-lg">
+                    檢查答案
+                </button>
+                <button id="practice-home-btn" class="w-full sm:w-auto px-6 py-2 text-gray-600 bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors duration-200">
+                    回到主選單
+                </button>
+            </div>
+        </div>
+
+
+        <!-- 2. 遊戲畫面 (預設隱藏) -->
+        <div id="game-screen" class="hidden text-center">
+            <!-- 關卡標題 -->
+            <h2 id="level-title-display" class="text-2xl font-bold text-gray-700 mb-4"></h2>
+            <!-- 題目進度 -->
+            <p id="question-progress" class="text-lg text-gray-500 mb-6"></p>
+            
+            <!-- 顯示數字 -->
+            <div id="number-display" class="text-9xl font-extrabold text-blue-600 my-10 sm:my-16">
+                8
+            </div>
+
+            <!-- 回饋訊息 (答對/答錯) -->
+            <div id="feedback-display" class="text-2xl font-bold mb-6 h-8">
+                &nbsp; <!-- 占位符以防止跳動 -->
+            </div>
+
+            <!-- 答案按鈕 -->
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <button id="prime-btn" class="text-xl font-bold py-5 px-6 rounded-xl text-white bg-teal-500 hover:bg-teal-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    是質數
+                </button>
+                <button id="composite-btn" class="text-xl font-bold py-5 px-6 rounded-xl text-white bg-orange-500 hover:bg-orange-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    不是質數
+                </button>
+            </div>
+
+            <!-- 回到主選單 -->
+            <button id="home-btn" class="w-full sm:w-auto px-6 py-2 text-gray-600 bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors duration-200">
+                回到主選單
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM 元素 ---
+            const levelSelectScreen = document.getElementById('level-select-screen');
+            const gameScreen = document.getElementById('game-screen');
+
+            const easyBtn = document.getElementById('easy-btn');
+            const mediumBtn = document.getElementById('medium-btn');
+            const hardBtn = document.getElementById('hard-btn');
+            const hiddenBtn = document.getElementById('hidden-btn');
+
+            const levelTitleDisplay = document.getElementById('level-title-display');
+            const questionProgress = document.getElementById('question-progress');
+            const numberDisplay = document.getElementById('number-display');
+            const feedbackDisplay = document.getElementById('feedback-display');
+
+            const primeBtn = document.getElementById('prime-btn');
+            const compositeBtn = document.getElementById('composite-btn');
+            const homeBtn = document.getElementById('home-btn');
+
+            // 新增的 DOM 元素 (學習畫面)
+            const studyScreen = document.getElementById('study-screen');
+            const studyLevelTitle = document.getElementById('study-level-title');
+            const primeList = document.getElementById('prime-list');
+            const startChallengeBtn = document.getElementById('start-challenge-btn');
+            const studyHomeBtn = document.getElementById('study-home-btn');
+
+            // 新增的 DOM 元素 (練習畫面)
+            const practiceScreen = document.getElementById('practice-screen');
+            const practiceLevelTitle = document.getElementById('practice-level-title');
+            const practiceGrid = document.getElementById('practice-grid');
+            const checkPracticeBtn = document.getElementById('check-practice-btn');
+            const practiceHomeBtn = document.getElementById('practice-home-btn');
+            const practiceFeedback = document.getElementById('practice-feedback');
+
+
+            // --- 音效設定 ---
+            // 答對的音效 (上升的兩個音)
+            const correctSynth = new Tone.Synth().toDestination();
+            // 答錯的音效 (短促的噪音)
+            const incorrectSynth = new Tone.NoiseSynth({
+                noise: { type: 'brown' },
+                envelope: { attack: 0.005, decay: 0.1, sustain: 0 }
+            }).toDestination();
+
+            function playCorrectSound() {
+                const now = Tone.now();
+                correctSynth.triggerAttackRelease("C4", "16n", now);
+                correctSynth.triggerAttackRelease("G4", "16n", now + 0.1);
+            }
+
+            function playIncorrectSound() {
+                incorrectSynth.triggerAttackRelease("8n");
+            }
+
+            // --- 遊戲狀態 ---
+            let state = {
+                currentLevel: null, // 'easy', 'medium', 'hard', 'hidden'
+                maxNumber: 0,
+                currentNumber: 0,
+                questionsTotal: 10,
+                questionsAsked: 0,
+                questionActive: false,
+                completedLevels: {
+                    easy: false,
+                    medium: false,
+                    hard: false,
+                    hidden: false // 增加隱藏關卡
+                },
+                pendingChallenge: null, // 用來儲存待開始的挑戰
+                practiceSelectedNumbers: new Set(), // 練習畫面中被選中的數字
+                practiceCorrectPrimes: new Set(), // 練習畫面的正確答案
+                questionList: [], // 儲存本回合的題目
+            };
+
+            // --- 核心功能：檢查質數 ---
+            function isPrime(num) {
+                if (num <= 1) return false;
+                if (num <= 3) return true;
+                if (num % 2 === 0 || num % 3 === 0) return false;
+                // 只需要檢查到 num 的平方根
+                for (let i = 5; i * i <= num; i = i + 6) {
+                    if (num % i === 0 || num % (i + 2) === 0) return false;
+                }
+                return true;
+            }
+
+            // 新增：取得範圍內所有質數
+            function getPrimesUpTo(max) {
+                const primes = [];
+                for (let i = 2; i <= max; i++) {
+                    if (isPrime(i)) {
+                        primes.push(i);
+                    }
+                }
+                return primes;
+            }
+
+            // --- Helper: Shuffle Array (Fisher-Yates) ---
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]]; // 交換
+                }
+            }
+
+
+            // --- 遊戲流程 ---
+
+            // 0. 顯示學習畫面
+            function showStudyScreen(level, max, totalQs) {
+                state.pendingChallenge = { level, max, totalQs };
+
+                // 設置標題
+                const titles = {
+                    easy: '準備挑戰：簡單 (10以內)',
+                    medium: '準備挑戰：中等 (30以內)',
+                    hard: '準備挑戰：困難 (50以內)',
+                    hidden: '準備挑戰：🌟 隱藏挑戰 (100以內) 🌟'
+                };
+                studyLevelTitle.textContent = titles[level];
+
+                // 產生並顯示質數列表
+                const primes = getPrimesUpTo(max);
+                primeList.innerHTML = primes.map(p => 
+                    `<span class="font-bold text-blue-600 p-2 bg-blue-100 rounded">${p}</span>`
+                ).join(' ');
+
+                // 切換畫面
+                levelSelectScreen.classList.add('hidden');
+                studyScreen.classList.remove('hidden');
+            }
+
+            // 0.5 顯示點選練習畫面
+            function showPracticeScreen() {
+                if (!state.pendingChallenge) return;
+                const { max } = state.pendingChallenge;
+
+                // 設置標題
+                const titles = {
+                    easy: '練習：點選 10 以內的質數',
+                    medium: '練習：點選 30 以內的質數',
+                    hard: '練習：點選 50 以內的質數',
+                    hidden: '練習：點選 100 以內的質數'
+                };
+                practiceLevelTitle.textContent = titles[state.pendingChallenge.level];
+
+                // 產生正確答案
+                const primes = getPrimesUpTo(max);
+                state.practiceCorrectPrimes = new Set(primes);
+                // 清空上次的選擇
+                state.practiceSelectedNumbers.clear();
+                practiceFeedback.textContent = '';
+                practiceFeedback.className = 'text-xl font-bold mb-6 h-6'; // 重置樣式
+
+
+                // 產生數字網格
+                practiceGrid.innerHTML = '';
+                for (let i = 2; i <= max; i++) {
+                    const numBtn = document.createElement('button');
+                    numBtn.textContent = i;
+                    numBtn.dataset.number = i;
+                    // 基本樣式
+                    numBtn.className = 'w-12 h-12 rounded-lg flex items-center justify-center font-bold text-lg bg-gray-200 hover:bg-gray-300 transition-all duration-150 transform hover:scale-105';
+                    // 點擊事件
+                    numBtn.addEventListener('click', handlePracticeClick);
+                    practiceGrid.appendChild(numBtn);
+                }
+
+                // 切換畫面
+                studyScreen.classList.add('hidden');
+                practiceScreen.classList.remove('hidden');
+            }
+
+            // 0.6 處理練習畫面的點擊
+            function handlePracticeClick(event) {
+                const num = parseInt(event.target.dataset.number);
+                const btn = event.target;
+
+                if (state.practiceSelectedNumbers.has(num)) {
+                    state.practiceSelectedNumbers.delete(num);
+                    // 恢復中立樣式
+                    btn.classList.remove('bg-blue-500', 'text-white', 'hover:bg-blue-600');
+                    btn.classList.add('bg-gray-200', 'hover:bg-gray-300');
+                } else {
+                    state.practiceSelectedNumbers.add(num);
+                    // 標記為選中
+                    btn.classList.add('bg-blue-500', 'text-white', 'hover:bg-blue-600');
+                    btn.classList.remove('bg-gray-200', 'hover:bg-gray-300');
+                }
+            }
+
+
+            // 1. 開始遊戲 (隨機挑戰)
+            function startGame(level, max, totalQs) {
+                // 啟動 Tone.js (必須由用戶互動觸發)
+                Tone.start();
+
+                state.currentLevel = level;
+                state.maxNumber = max;
+                // state.questionsTotal = totalQs; // 稍後會根據實際情況調整
+                state.questionsAsked = 0;
+                
+                // --- 產生不重複的題目列表 ---
+                // 1. 建立所有可能的數字 (2 到 max)
+                const possibleNumbers = [];
+                for (let i = 2; i <= max; i++) {
+                    possibleNumbers.push(i);
+                }
+                
+                // 2. 洗牌
+                shuffleArray(possibleNumbers);
+                
+                // 3. 取出所需數量的題目
+                // 確保題目數量不超過範圍 (例如 10 以內只有 9 個數字 2-10)
+                const numQuestions = Math.min(totalQs, possibleNumbers.length);
+                state.questionsTotal = numQuestions; // 更新實際的題目總數
+                state.questionList = possibleNumbers.slice(0, numQuestions);
+                // --- 結束產生列表 ---
+                
+                // 設置關卡標題
+                const titles = {
+                    easy: '簡單 (10以內)',
+                    medium: '中等 (30以內)',
+                    hard: '困難 (50以內)',
+                    hidden: '🌟 隱藏挑戰 (100以內) 🌟'
+                };
+                levelTitleDisplay.textContent = titles[level];
+
+                // 切換畫面
+                levelSelectScreen.classList.add('hidden');
+                practiceScreen.classList.add('hidden'); // 確保練習畫面隱藏
+                studyScreen.classList.add('hidden'); // 確保學習畫面隱藏
+                gameScreen.classList.remove('hidden');
+
+                nextQuestion();
+            }
+
+            // 2. 顯示下一題
+            function nextQuestion() {
+                feedbackDisplay.textContent = '';
+                feedbackDisplay.className = 'text-2xl font-bold mb-6 h-8'; // 重置樣式
+                
+                // (舊) 產生一個介於 2 和 maxNumber 之間的隨機數
+                // state.currentNumber = Math.floor(Math.random() * (state.maxNumber - 1)) + 2;
+                
+                // (新) 從預先產生的列表中取出數字
+                state.currentNumber = state.questionList[state.questionsAsked];
+                
+                numberDisplay.textContent = state.currentNumber;
+                
+                // 更新進度
+                questionProgress.textContent = `題目 ${state.questionsAsked + 1} / ${state.questionsTotal}`;
+                
+                state.questionActive = true; // 開放作答
+            }
+
+            // 3. 檢查答案
+            function checkAnswer(userGuessIsPrime) {
+                if (!state.questionActive) return; // 防止重複點擊
+                state.questionActive = false;
+
+                const actualIsPrime = isPrime(state.currentNumber);
+
+                if (userGuessIsPrime === actualIsPrime) {
+                    // 答對
+                    playCorrectSound();
+                    feedbackDisplay.textContent = '答對了！';
+                    feedbackDisplay.classList.add('text-green-500');
+                } else {
+                    // 答錯
+                    playIncorrectSound();
+                    feedbackDisplay.textContent = `答錯了！ ${state.currentNumber} ${actualIsPrime ? '是質數' : '不是質數'}`;
+                    feedbackDisplay.classList.add('text-red-500');
+                }
+
+                state.questionsAsked++;
+
+                // 延遲 1.5 秒後進入下一題或結束
+                setTimeout(() => {
+                    if (state.questionsAsked < state.questionsTotal) {
+                        nextQuestion();
+                    } else {
+                        endLevel();
+                    }
+                }, 1500);
+            }
+
+            // 4. 結束關卡
+            function endLevel() {
+                // 標記關卡完成
+                if (state.currentLevel && state.completedLevels.hasOwnProperty(state.currentLevel)) {
+                    state.completedLevels[state.currentLevel] = true;
+                }
+                
+                updateLevelButtons(); // 更新按鈕狀態
+                checkUnlockHidden(); // 檢查是否解鎖
+                showLevelSelect(); // 回到主選單
+            }
+
+            // 5. 回到主選單
+            function showLevelSelect() {
+                gameScreen.classList.add('hidden');
+                studyScreen.classList.add('hidden'); // 確保學習畫面也隱藏
+                practiceScreen.classList.add('hidden'); // 確保練習畫面也隱藏
+                levelSelectScreen.classList.remove('hidden');
+                state.currentLevel = null;
+                feedbackDisplay.textContent = '';
+            }
+
+            // 6. 更新按鈕狀態 (加上 "✓")
+            function updateLevelButtons() {
+                const levels = ['easy', 'medium', 'hard'];
+                const buttons = [easyBtn, mediumBtn, hardBtn];
+                const originalTexts = [
+                    '簡單 (10以內)',
+                    '中等 (30以內)',
+                    '困難 (50以內)'
+                ];
+                const colors = ['blue', 'green', 'red'];
+
+                for (let i = 0; i < levels.length; i++) {
+                    const level = levels[i];
+                    const btn = buttons[i];
+                    
+                    if (state.completedLevels[level]) {
+                        if (!btn.innerHTML.includes('✓')) {
+                             btn.innerHTML = `✓ ${originalTexts[i]}`;
+                        }
+                    } else {
+                         btn.innerHTML = originalTexts[i];
+                    }
+                    
+                    // 移除在上一版程式碼中可能添加的禁用樣式
+                    btn.classList.remove('bg-gray-400', 'hover:bg-gray-500', 'cursor-not-allowed');
+                    // 確保顏色正確
+                    if (!btn.classList.contains(`bg-${colors[i]}-500`)) {
+                        btn.classList.add(`bg-${colors[i]}-500`, `hover:bg-${colors[i]}-600`);
+                    }
+                }
+            }
+
+            // 7. 檢查是否解鎖隱藏關卡
+            function checkUnlockHidden() {
+                if (state.completedLevels.easy && 
+                    state.completedLevels.medium && 
+                    state.completedLevels.hard) {
+                    hiddenBtn.classList.remove('hidden');
+                }
+            }
+
+            // --- 事件監聽 ---
+            easyBtn.addEventListener('click', () => {
+                showStudyScreen('easy', 10, 10);
+            });
+            mediumBtn.addEventListener('click', () => {
+                showStudyScreen('medium', 30, 10);
+            });
+            hardBtn.addEventListener('click', () => {
+                showStudyScreen('hard', 50, 15);
+            });
+            hiddenBtn.addEventListener('click', () => showStudyScreen('hidden', 100, 20));
+
+            // 學習畫面按鈕
+            startChallengeBtn.addEventListener('click', () => {
+                if (state.pendingChallenge) {
+                    showPracticeScreen(); // 改為顯示練習畫面
+                }
+            });
+
+            studyHomeBtn.addEventListener('click', () => {
+                state.pendingChallenge = null;
+                studyScreen.classList.add('hidden');
+                levelSelectScreen.classList.remove('hidden');
+            });
+
+            // 練習畫面按鈕
+            checkPracticeBtn.addEventListener('click', () => {
+                const correct = state.practiceCorrectPrimes;
+                const selected = state.practiceSelectedNumbers;
+
+                // 檢查是否完全相等 (大小相同, 且所有元素都相同)
+                let setsAreEqual = correct.size === selected.size;
+                if (setsAreEqual) {
+                    for (const prime of correct) {
+                        if (!selected.has(prime)) {
+                            setsAreEqual = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (setsAreEqual) {
+                    // 完全正確
+                    playCorrectSound();
+                    practiceFeedback.textContent = '完全正確！即將開始隨機挑戰...';
+                    practiceFeedback.classList.add('text-green-500');
+
+                    setTimeout(() => {
+                        // practiceScreen.classList.add('hidden'); // 這行在 startGame 中會再次執行
+                        const { level, max, totalQs } = state.pendingChallenge;
+                        state.pendingChallenge = null;
+                        startGame(level, max, totalQs); // 真正開始遊戲
+                    }, 1500);
+
+                } else {
+                    // 錯誤
+                    playIncorrectSound();
+                    practiceFeedback.textContent = '答錯了，請再試一次！';
+                    practiceFeedback.classList.add('text-red-500');
+
+                    setTimeout(() => {
+                        practiceFeedback.textContent = '';
+                        practiceFeedback.classList.remove('text-red-500');
+                    }, 1500);
+                }
+            });
+
+            practiceHomeBtn.addEventListener('click', () => {
+                state.pendingChallenge = null;
+                practiceScreen.classList.add('hidden');
+                levelSelectScreen.classList.remove('hidden');
+            });
+
+
+            primeBtn.addEventListener('click', () => checkAnswer(true));
+            compositeBtn.addEventListener('click', () => checkAnswer(false));
+            
+            homeBtn.addEventListener('click', showLevelSelect);
+        });
+    </script>
+</body>
+</html>
